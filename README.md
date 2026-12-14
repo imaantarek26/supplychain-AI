@@ -121,7 +121,7 @@ under preview features.
 
 | Item | Status |
 |---|---|
-| 28 automated tests on SQLite and PostgreSQL | passed |
+| 28 tests on SQLite and PostgreSQL | passed |
 | Smoke test (event, approval, outbox) on PostgreSQL without Kafka | passed |
 | Dashboard in a headless browser, desktop and phone width | passed |
 | Email sending | tested against a local fake SMTP server only |
