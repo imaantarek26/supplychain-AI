@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SupplyChain AI</title>
+<style>
+:root{--bg:#f3f4f1;--card:#fff;--ink:#17201c;--mute:#64706a;--line:#dce0da;--go:#1f6f50;--soft:#e8f2ed;--warn:#99560a;--bad:#ab342b}
+@media(prefers-color-scheme:dark){:root{--bg:#111613;--card:#1a211d;--ink:#e8ede9;--mute:#9aa79f;--line:#2d3731;--go:#3f9e76;--soft:#1f3229;--warn:#e0a458;--bad:#ef8078}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main,header{max-width:1100px;margin:auto;padding:0 16px}
+header{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding-top:16px}
+h1{margin:0;font-size:21px}h2{font-size:16px;margin:22px 0 8px}
+nav{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin:8px 0 16px}
+nav button{background:none;color:var(--mute);border:0;border-bottom:2px solid transparent;border-radius:0;white-space:nowrap}
+nav button[aria-current=page]{color:var(--ink);border-color:var(--go);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpis b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.best{background:var(--soft);font-weight:600}
+.high,.failed{color:var(--bad);font-weight:700}.medium{color:var(--warn);font-weight:700}.low,.sent{color:var(--go)}
+input,button,select,textarea{font:inherit;padding:7px 11px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+button{cursor:pointer;background:var(--go);color:#fff;border-color:var(--go)}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.5}textarea{width:100%;min-height:90px}
+pre{white-space:pre-wrap;background:var(--bg);padding:10px;border-radius:6px;font:13px/1.5 ui-monospace,monospace}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mute{color:var(--mute);font-size:13px}
+#msg{color:var(--bad);min-height:22px}
+#login{max-width:340px;margin:12vh auto}#login input,#login button{width:100%;margin-top:8px}
+svg{width:100%;height:auto}
+</style>
+</head>
+<body>
+<form id="login" class="card" hidden>
+  <h1>SupplyChain AI</h1>
+  <input name="username" placeholder="Username" aria-label="Username" autocomplete="username" required>
+  <input name="password" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+  <button>Sign in</button><div id="loginMsg" class="high" role="status"></div>
+</form>
+<div id="app" hidden>
+<header><h1>SupplyChain AI</h1><div class="row"><span class="mute" id="who"></span><button class="ghost" id="out">Sign out</button></div></header>
+<main><nav id="tabs"></nav><div id="msg" role="status"></div><div id="view"></div></main>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=n=>'$'+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const store={get(){try{return JSON.parse(sessionStorage.getItem('sc'))}catch{return null}},set(v){try{v?sessionStorage.setItem('sc',JSON.stringify(v)):sessionStorage.removeItem('sc')}catch{}}};
+let me=store.get(),tab='Overview';
+const can=r=>({viewer:1,approver:2,admin:3})[me.role]>=({approver:2,admin:3})[r];
+async function api(url,body,method,raw){
+  const r=await fetch(url,{method:method||(body!==undefined?'POST':'GET'),headers:{'Content-Type':raw?'text/csv':'application/json',...(me?{Authorization:'Bearer '+me.token}:{})},body:body===undefined?undefined:raw?body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&me&&url!=='/api/login'){signOut()}
+  if(!r.ok)throw new Error(typeof j.detail==='string'?j.detail:'Request failed ('+r.status+')');
+  return j;
+}
+const table=(heads,rows)=>`<div class="scroll"><table><tr>${heads.map(h=>`<th class="${h[0]==='#'?'n':''}">${esc(h.replace('#',''))}</th>`).join('')}</tr>${rows.join('')||`<tr><td colspan="${heads.length}" class="mute">Nothing here yet.</td></tr>`}</table></div>`;
+const btn=(label,act,id,cls='')=>`<button class="${cls}" data-act="${act}" data-id="${esc(id)}">${label}</button>`;
+
+function chart(history,daily){
+  const all=[...history,...daily],max=Math.max(...all,1),W=700,H=170,x=i=>36+i*(W-44)/(all.length-1),y=v=>H-20-v*(H-32)/max;
+  const line=(vals,off)=>vals.map((v,i)=>x(i+off).toFixed(1)+','+y(v).toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily demand, past and forecast">
+  <text x="0" y="14" fill="var(--mute)" font-size="11">${Math.round(max)}</text><text x="20" y="${H-18}" fill="var(--mute)" font-size="11">0</text>
+  <line x1="36" x2="${W-8}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>
+  <polyline fill="none" stroke="var(--mute)" stroke-width="1.5" points="${line(history,0)}"/>
+  <polyline fill="none" stroke="var(--go)" stroke-width="2.5" points="${line(daily,history.length)}"/>
+  <text x="36" y="${H-3}" fill="var(--mute)" font-size="11">last ${history.length} days (grey), next ${daily.length} days (green)</text></svg>`;
+}
+
+function caseCard(c){
+  const r=c.report,best=r.recommended;
+  let body;
+  if(c.kind==='anomaly'){
+    body=table(['Signal','#Usual','#Recent'],r.anomalies.map(a=>`<tr><td>${esc(a.metric)}</td><td class="n">${a.usual}</td><td class="n">${a.recent}</td></tr>`))+'<p>Approving suspends this supplier.</p>';
+  }else if(!r.affected.length){body='<p>No demand is affected. Monitoring only.</p>'}
+  else{
+    body=`<p><b>${esc(best.label)}</b><br><span class="mute">${esc(r.explanation)}</span></p>`+
+    table(['Plan','#Extra cost','#Late penalty','#Total impact','#Cash needed'],r.plans.map((p,i)=>`<tr class="${i?'':'best'}"><td>${esc(p.label)}</td><td class="n">${usd(p.extra_cost)}</td><td class="n">${usd(p.penalty)}</td><td class="n">${usd(p.total_impact)}</td><td class="n">${usd(p.cash_outlay)}</td></tr>`))+
+    `<details><summary>Affected demand if nothing is done (${r.affected.length})</summary>${table(['SKU','Order','Customer','Due','Ready','#Penalty'],r.affected.map(a=>`<tr><td>${esc(a.sku)}</td><td>${esc(a.ref)}</td><td>${esc(a.customer)}</td><td>${esc(a.due)}</td><td>${esc(a.ready)}</td><td class="n">${usd(a.penalty)}</td></tr>`))}</details>
+    <details><summary>Supplier emails (${r.emails.length})</summary>${r.emails.map(m=>`<pre>To: ${esc(m.to)}\nSubject: ${esc(m.subject)}\n\n${esc(m.body)}</pre>`).join('')}</details>`;
+  }
+  const title={delay:`${c.subject} delayed ${r.delay_days} day(s)`,shortage:`Predicted shortage of ${c.subject}`,anomaly:`Unusual activity: ${c.subject}`}[c.kind];
+  return `<div class="card"><div class="row"><b>Case ${c.id}: ${esc(title)}</b><span class="mute">${esc(c.status.replaceAll('_',' '))}${c.decided_by?' by '+esc(c.decided_by):''}</span></div>${body}
+  <details><summary>Audit trail</summary><pre>${esc(c.trail.join('\n'))}</pre></details>
+  ${c.status==='pending_approval'&&can('approver')?`<div class="row" style="margin-top:8px">${btn('Approve','approve',c.id)}${btn('Reject','reject',c.id,'ghost')}${c.kind!=='anomaly'?btn('Re-plan','replan',c.id,'ghost'):''}</div>`:''}</div>`;
+}
+
+const views={
+ async Overview(){
+  const [risk,al,cases]=await Promise.all([api('/api/inventory-risk'),api('/api/alerts'),api('/api/cases')]);
+  const open=cases.filter(c=>c.status==='pending_approval');
+  const kpi=(n,t)=>`<div class="card"><b>${n}</b>${t}</div>`;
+  const alerts=[...al.delayed_shipments.map(d=>`${esc(d.po_number)} is ${d.days_late} day(s) late, new date ${esc(d.eta)}`),...al.supplier_anomalies.map(s=>`${esc(s.supplier)}: ${esc(s.metric)} usually ${s.usual}, recently ${s.recent}`)];
+  return `<div class="kpis">${kpi(open.length,'cases waiting')}${kpi(risk.filter(r=>r.risk==='high').length,'products at high risk')}${kpi(al.delayed_shipments.length,'late shipments')}${kpi(al.supplier_anomalies.length,'supplier warnings')}</div>
+  ${can('approver')?`<div class="row">${btn('Run monitoring now','scan','')}${btn('Simulate 3 day delay on PO-1001','sim','PO-1001','ghost')}</div>`:''}
+  <h2>Alerts</h2><div class="card">${alerts.join('<br>')||'No alerts.'}</div>
+  <h2>Waiting for a decision</h2>${open.map(caseCard).join('')||'<div class="card">Nothing is waiting.</div>'}`;
+ },
+ async Cases(){return (await api('/api/cases')).map(caseCard).join('')||'<div class="card">No cases yet.</div>'},
+ async Inventory(){
+  const risk=await api('/api/inventory-risk');
+  return `<div class="card">${table(['SKU','Product','#On hand','#14 day demand','Stockout','Risk','Model','#Error (model)','#Error (4 wk mean)',''],risk.map(p=>`<tr><td>${esc(p.sku)}</td><td>${esc(p.name)}</td><td class="n">${p.on_hand}</td><td class="n">${p.forecast_14d??'-'}</td><td>${esc(p.stockout_date||'none')}</td><td class="${p.risk}">${p.risk}</td><td>${esc(p.model||'-')}</td><td class="n">${p.model_mae??'-'}</td><td class="n">${p.baseline_mae??'-'}</td><td>${p.model?btn('Chart','chart',p.sku,'ghost'):''}</td></tr>`))}</div><div id="chart"></div>
+  ${can('admin')?`<h2>Import your own data (CSV)</h2><div class="card row"><select id="kind" aria-label="Data type"><option>products</option><option>demand</option><option>sales_orders</option></select><input type="file" id="file" accept=".csv" aria-label="CSV file">${btn('Import','import','')}</div>`:''}`;
+ },
+ async Orders(){
+  const o=await api('/api/orders');
+  return `<h2>Purchase orders</h2><div class="card">${table(['PO','Lines','ETA','Status',''],o.purchase_orders.map(p=>`<tr><td>${esc(p.po_number)}</td><td>${p.lines.map(l=>`${l.qty} × ${esc(l.sku)}`).join('<br>')}</td><td>${esc(p.eta)}</td><td>${p.status}</td><td>${p.status==='open'&&can('approver')?`<span class="row">${btn('Received','receive',p.po_number)}${btn('Delay 3 days','sim',p.po_number,'ghost')}</span>`:''}</td></tr>`))}</div>
+  <h2>Customer orders</h2><div class="card">${table(['Order','Customer','SKU','#Qty','Due','Status',''],o.sales_orders.map(s=>`<tr><td>${esc(s.order_no)}</td><td>${esc(s.customer)}</td><td>${esc(s.sku)}</td><td class="n">${s.qty}</td><td>${esc(s.due_date)}</td><td>${s.status}</td><td>${s.status==='open'&&can('approver')?btn('Ship','ship',s.order_no,'ghost'):''}</td></tr>`))}</div>`;
+ },
+ async Suppliers(){
+  const [sups,reps,o]=await Promise.all([api('/api/suppliers'),api('/api/replies'),api('/api/orders')]);
+  return `<div class="card">${table(['Supplier','Email','#Reliability','Offers','Status',''],sups.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.email)}</td><td class="n">${Math.round(s.reliability*100)}%</td><td>${s.offers.map(f=>`${esc(f.sku)} ${usd(f.unit_price)}, ${f.lead_days}d`).join('<br>')}</td><td>${s.active?'active':'<span class="high">suspended</span>'}</td><td>${can('admin')?btn(s.active?'Suspend':'Restore','toggle',s.id+':'+!s.active,'ghost'):''}</td></tr>`))}</div>
+  ${can('approver')?`<h2>Add a supplier reply</h2><div class="card"><select id="po" aria-label="Purchase order">${o.purchase_orders.filter(p=>p.status==='open').map(p=>`<option>${esc(p.po_number)}</option>`).join('')}</select><textarea id="text" aria-label="Supplier message" placeholder="Paste the message, for example: New delivery date is 2027-01-05."></textarea>${btn('Read message','reply','')}</div>`:''}
+  <h2>Replies</h2><div class="card">${table(['PO','Message','Date found','Status',''],reps.map(r=>`<tr><td>${esc(r.po_number)}</td><td>${esc(r.text)}</td><td>${r.status==='pending'?`<input type="date" id="d${r.id}" value="${esc(r.parsed_date||'')}" aria-label="New date">`:esc(r.parsed_date||'-')}</td><td>${r.status}</td><td>${r.status==='pending'&&can('approver')?`<span class="row">${btn('Confirm','confirm',r.id)}${btn('Dismiss','dismiss',r.id,'ghost')}</span>`:''}</td></tr>`))}</div>`;
+ },
+ async Outbox(){
+  const o=await api('/api/outbox');
+  return `<p class="mute">${o.smtp_configured?'Email sending is on.':'Email sending is off. Set SMTP_HOST to send queued messages.'}</p><div class="card">${table(['To','Message','Status',''],o.messages.map(m=>`<tr><td>${esc(m.to)}</td><td><details><summary>${esc(m.subject)}</summary><pre>${esc(m.body)}</pre></details></td><td class="${m.status}">${m.status}${m.error?'<br><span class="mute">'+esc(m.error)+'</span>':''}</td><td>${m.status==='failed'?btn('Retry','retry',m.id,'ghost'):''}</td></tr>`))}</div>`;
+ },
+ async Users(){
+  const u=await api('/api/users');
+  return `<div class="card">${table(['User','Role','#Approval limit',''],u.map(x=>`<tr><td>${esc(x.username)}</td><td>${x.role}</td><td class="n">${usd(x.approval_limit)}</td><td>${x.username!==me.username?btn('Delete','deluser',x.username,'ghost'):''}</td></tr>`))}</div>
+  <h2>Add user</h2><div class="card row"><input id="nu" placeholder="Username" aria-label="Username"><input id="np" type="password" placeholder="Password (10+ characters)" aria-label="Password" autocomplete="new-password"><select id="nr" aria-label="Role"><option>viewer</option><option>approver</option><option>admin</option></select><input id="nl" type="number" min="0" placeholder="Approval limit USD" aria-label="Approval limit">${btn('Add','adduser','')}</div>`;
+ }
+};
+
+const actions={
+ approve:id=>api(`/api/cases/${id}/decision`,{approve:true}),reject:id=>api(`/api/cases/${id}/decision`,{approve:false}),
+ replan:id=>api(`/api/cases/${id}/replan`,{}),scan:()=>api('/api/scan',{}),
+ sim:po=>api('/api/events/shipment-delayed',{po_number:po,delay_days:3}),
+ receive:po=>api(`/api/shipments/${encodeURIComponent(po)}/receive`,{}),ship:o=>api(`/api/orders/${encodeURIComponent(o)}/ship`,{}),
+ toggle:v=>{const[i,a]=v.split(':');return api(`/api/suppliers/${i}/active`,{active:a==='true'})},
+ reply:()=>api('/api/replies',{po_number:$('#po').value,text:$('#text').value}),
+ confirm:id=>api(`/api/replies/${id}`,{apply:true,new_date:$('#d'+id).value||null}),dismiss:id=>api(`/api/replies/${id}`,{apply:false}),
+ retry:id=>api(`/api/outbox/${id}/retry`,{}),
+ adduser:()=>api('/api/users',{username:$('#nu').value,password:$('#np').value,role:$('#nr').value,approval_limit:+$('#nl').value}),
+ deluser:n=>api(`/api/users/${encodeURIComponent(n)}`,undefined,'DELETE'),
+ import:async()=>{const f=$('#file').files[0];if(!f)throw new Error('Choose a CSV file first');const r=await api('/api/import/'+$('#kind').value,await f.text(),'POST',true);alert(r.rows+' rows imported')}
+};
+
+async function render(){
+  const names=['Overview','Cases','Inventory','Orders','Suppliers',...(can('approver')?['Outbox']:[]),...(can('admin')?['Users']:[])];
+  $('#tabs').innerHTML=names.map(n=>`<button data-tab="${n}" ${n===tab?'aria-current="page"':''}>${n}</button>`).join('');
+  const wanted=tab,html=await views[wanted]();if(wanted===tab)$('#view').innerHTML=html;
+}
+async function safe(fn){$('#msg').textContent='';try{await fn()}catch(e){$('#msg').textContent=e.message}}
+function show(){
+  $('#login').hidden=!!me;$('#app').hidden=!me;
+  if(me){$('#who').textContent=`${me.username} (${me.role})`;$('#view').textContent='Loading…';safe(render)}
+}
+function signOut(){me=null;store.set(null);tab='Overview';show()}
+$('#login').onsubmit=async e=>{e.preventDefault();$('#loginMsg').textContent='';
+  try{me=await api('/api/login',Object.fromEntries(new FormData(e.target)));store.set(me);e.target.reset();show()}catch(err){$('#loginMsg').textContent=err.message}};
+$('#out').onclick=signOut;
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;safe(render)}};
+$('#view').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;
+  if(b.dataset.act==='chart')return safe(async()=>{const f=await api('/api/forecast/'+encodeURIComponent(b.dataset.id));$('#chart').innerHTML=`<div class="card"><b>${esc(b.dataset.id)}</b> <span class="mute">${esc(f.model)}</span>${chart(f.history,f.daily)}</div>`});
+  b.disabled=true;safe(async()=>{try{await actions[b.dataset.act](b.dataset.id);await render()}finally{b.disabled=false}})};
+show();
+</script>
+</body></html>

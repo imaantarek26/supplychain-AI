@@ -1,0 +1,52 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "onTime",
+  "position": {
+    "x": 660,
+    "y": 20,
+    "z": 0,
+    "width": 600,
+    "height": 320
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_supplier_performance"
+                    }
+                  },
+                  "Property": "supplier"
+                }
+              },
+              "queryRef": "v_supplier_performance.supplier"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_supplier_performance"
+                    }
+                  },
+                  "Property": "On-time rate"
+                }
+              },
+              "queryRef": "v_supplier_performance.On-time rate"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

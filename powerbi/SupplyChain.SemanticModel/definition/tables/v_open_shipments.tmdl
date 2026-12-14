@@ -1,0 +1,51 @@
+table v_open_shipments
+	measure 'Late shipments' = CALCULATE(COUNTROWS(v_open_shipments), v_open_shipments[days_late] > 0) + 0
+
+	column po_number
+		dataType: string
+		sourceColumn: po_number
+		summarizeBy: none
+
+	column supplier
+		dataType: string
+		sourceColumn: supplier
+		summarizeBy: none
+
+	column sku
+		dataType: string
+		sourceColumn: sku
+		summarizeBy: none
+
+	column qty
+		dataType: int64
+		sourceColumn: qty
+		summarizeBy: none
+
+	column value_usd
+		dataType: double
+		sourceColumn: value_usd
+		summarizeBy: none
+
+	column promised_date
+		dataType: dateTime
+		sourceColumn: promised_date
+		summarizeBy: none
+
+	column eta
+		dataType: dateTime
+		sourceColumn: eta
+		summarizeBy: none
+
+	column days_late
+		dataType: int64
+		sourceColumn: days_late
+		summarizeBy: none
+
+	partition v_open_shipments = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    Data = Source{[Schema="public",Item="v_open_shipments"]}[Data]
+				in
+				    Data

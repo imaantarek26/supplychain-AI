@@ -1,0 +1,34 @@
+table v_stock
+	column sku
+		dataType: string
+		sourceColumn: sku
+		summarizeBy: none
+
+	column name
+		dataType: string
+		sourceColumn: name
+		summarizeBy: none
+
+	column on_hand
+		dataType: int64
+		sourceColumn: on_hand
+		summarizeBy: none
+
+	column safety_stock
+		dataType: int64
+		sourceColumn: safety_stock
+		summarizeBy: none
+
+	column on_order
+		dataType: int64
+		sourceColumn: on_order
+		summarizeBy: none
+
+	partition v_stock = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    Data = Source{[Schema="public",Item="v_stock"]}[Data]
+				in
+				    Data

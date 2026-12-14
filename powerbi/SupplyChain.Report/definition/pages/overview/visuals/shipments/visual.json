@@ -1,0 +1,100 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "shipments",
+  "position": {
+    "x": 20,
+    "y": 160,
+    "z": 0,
+    "width": 620,
+    "height": 180
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_open_shipments"
+                    }
+                  },
+                  "Property": "po_number"
+                }
+              },
+              "queryRef": "v_open_shipments.po_number"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_open_shipments"
+                    }
+                  },
+                  "Property": "supplier"
+                }
+              },
+              "queryRef": "v_open_shipments.supplier"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_open_shipments"
+                    }
+                  },
+                  "Property": "sku"
+                }
+              },
+              "queryRef": "v_open_shipments.sku"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_open_shipments"
+                    }
+                  },
+                  "Property": "qty"
+                }
+              },
+              "queryRef": "v_open_shipments.qty"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_open_shipments"
+                    }
+                  },
+                  "Property": "eta"
+                }
+              },
+              "queryRef": "v_open_shipments.eta"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_open_shipments"
+                    }
+                  },
+                  "Property": "days_late"
+                }
+              },
+              "queryRef": "v_open_shipments.days_late"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

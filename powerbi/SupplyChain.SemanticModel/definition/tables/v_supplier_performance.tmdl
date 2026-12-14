@@ -1,0 +1,36 @@
+table v_supplier_performance
+	measure 'On-time rate' = AVERAGE(v_supplier_performance[on_time])
+
+	column supplier
+		dataType: string
+		sourceColumn: supplier
+		summarizeBy: none
+
+	column day
+		dataType: dateTime
+		sourceColumn: day
+		summarizeBy: none
+
+	column days_late
+		dataType: int64
+		sourceColumn: days_late
+		summarizeBy: none
+
+	column price_change_pct
+		dataType: double
+		sourceColumn: price_change_pct
+		summarizeBy: none
+
+	column on_time
+		dataType: int64
+		sourceColumn: on_time
+		summarizeBy: none
+
+	partition v_supplier_performance = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    Data = Source{[Schema="public",Item="v_supplier_performance"]}[Data]
+				in
+				    Data

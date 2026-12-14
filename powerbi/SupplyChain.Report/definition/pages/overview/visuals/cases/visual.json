@@ -1,0 +1,100 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "cases",
+  "position": {
+    "x": 20,
+    "y": 360,
+    "z": 0,
+    "width": 1240,
+    "height": 170
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_cases"
+                    }
+                  },
+                  "Property": "id"
+                }
+              },
+              "queryRef": "v_cases.id"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_cases"
+                    }
+                  },
+                  "Property": "kind"
+                }
+              },
+              "queryRef": "v_cases.kind"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_cases"
+                    }
+                  },
+                  "Property": "subject"
+                }
+              },
+              "queryRef": "v_cases.subject"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_cases"
+                    }
+                  },
+                  "Property": "status"
+                }
+              },
+              "queryRef": "v_cases.status"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_cases"
+                    }
+                  },
+                  "Property": "impact_usd"
+                }
+              },
+              "queryRef": "v_cases.impact_usd"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_cases"
+                    }
+                  },
+                  "Property": "plan"
+                }
+              },
+              "queryRef": "v_cases.plan"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "stock",
+  "position": {
+    "x": 20,
+    "y": 540,
+    "z": 0,
+    "width": 1240,
+    "height": 170
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_stock"
+                    }
+                  },
+                  "Property": "sku"
+                }
+              },
+              "queryRef": "v_stock.sku"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_stock"
+                    }
+                  },
+                  "Property": "name"
+                }
+              },
+              "queryRef": "v_stock.name"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_stock"
+                    }
+                  },
+                  "Property": "on_hand"
+                }
+              },
+              "queryRef": "v_stock.on_hand"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_stock"
+                    }
+                  },
+                  "Property": "safety_stock"
+                }
+              },
+              "queryRef": "v_stock.safety_stock"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_stock"
+                    }
+                  },
+                  "Property": "on_order"
+                }
+              },
+              "queryRef": "v_stock.on_order"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
