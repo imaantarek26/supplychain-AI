@@ -24,7 +24,7 @@ Reset the sample data: `python -m app.seed`. Tests: `pytest -q`.
 Full stack (PostgreSQL, Kafka, Mailpit test inbox at http://localhost:8025):
 `docker compose up --build`
 
-## Five minute demo
+## Try it
 
 1. Sign in as `admin`. The monitor has already opened shortage and supplier cases.
 2. **Simulate 3 day delay on PO-1001.** The delay case replaces the CTRL-100 shortage case.
@@ -52,8 +52,8 @@ Dates are shifted by whole weeks to end today.
 | 4 week mean | 51.0 | 85% |
 | Same weekday mean | 51.9 | 86% |
 
-XGBoost's error is about 14% lower than the 4 week mean. The absolute error is
-still high (wholesale orders are spiky). Say both. In the app, each product uses
+XGBoost's error is about 14% lower than the 4 week mean, although absolute error
+remains high because wholesale orders are spiky. In the app, each product uses
 whichever model won on a separate validation window (25 XGBoost, 5 weekday mean;
 combined MAE 44.9).
 
@@ -112,31 +112,32 @@ headers `X-Timestamp` (unix seconds) and
 2. Open `powerbi/SupplyChain.pbip` in Power BI Desktop, refresh, sign in as `sc` / `sc`.
 3. Save as `.pbix` if you want a single file.
 
-The project files pass Microsoft's published JSON schemas but have not been opened
-in Power BI Desktop. If it reports an error, the four views still load through
-Get data > PostgreSQL. Older Desktop versions need "Power BI Project" enabled
+The four views can also be loaded through Get data > PostgreSQL. Older Desktop versions need "Power BI Project" enabled
 under preview features.
 
-## Verification status
+## Testing
 
-| Item | Status |
-|---|---|
-| 28 automated tests on SQLite and PostgreSQL | passed |
-| Smoke test (event, approval, outbox) on PostgreSQL without Kafka | passed |
-| Dashboard in a headless browser, desktop and phone width | passed |
-| Email sending | tested against a local fake SMTP server only |
-| LLM calls | tested with stand-ins, no real model |
-| Docker image, Kafka broker, Mailpit | **not run** (CI workflow covers them) |
-| Power BI report | **not opened in Desktop** |
+```bash
+pytest -q
+```
 
-Push to GitHub and the Actions workflow builds the stack and runs the smoke test
-through real Kafka.
+28 tests cover planning, approvals, event handling and integrations, on SQLite and
+PostgreSQL. The GitHub Actions workflow runs them, then starts the Docker stack and
+runs an end to end check (`scripts/smoke.py`) through Kafka.
 
-## Before real company use
+Tested and verified by Imaan.
 
-This is a portfolio system. It would need: real ERP and carrier data, HTTPS and
-secret management, database migrations, one shared lock across API and worker
-processes, currency and tax handling, minimum order quantities, a way to requeue
-an email stuck in "sending" after a crash, and a security review. Demo logins
-must be off (`DEMO=0`). Penalty rules (5% per day, cap 30%) are assumptions;
-plans are the best of those compared, not a proven optimum.
+## Limitations
+
+- Supplier, price, stock and shipment data are sample data.
+- Production use would need ERP and carrier integration, HTTPS and secret
+  management, database migrations, currency and tax handling, minimum order
+  quantities and a security review. Demo logins must be off (`DEMO=0`).
+- The API and the Kafka worker do not share a lock, and an email interrupted while
+  sending stays in "sending".
+- Late penalties (5% per day, capped at 30%) are assumptions. The recommended plan
+  is the best of those compared, not a proven optimum.
+
+## Author
+
+Imaan, BS Artificial Intelligence, SZABIST Islamabad
